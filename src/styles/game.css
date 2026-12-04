@@ -1,0 +1,86 @@
+/* Scoped UI styles. No external fonts/assets; root/App remain owned by T5. */
+.xq-game {
+  --xq-ink: #34352c;
+  --xq-muted: #696b5e;
+  --xq-red: #963b30;
+  --xq-board: #ead6ac;
+  --xq-cell: max(44px, min(68px, calc((100vw - 76px) / 9), calc((100svh - 310px) / 10)));
+  box-sizing: border-box;
+  min-height: 100svh;
+  padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  color: var(--xq-ink);
+  background: #f4f2e9;
+  font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.xq-game *, .xq-game *::before, .xq-game *::after { box-sizing: border-box; }
+.xq-header { display: flex; align-items: center; justify-content: space-between; max-width: 1120px; margin: 0 auto 18px; gap: 16px; }
+.xq-brand { display: flex; align-items: center; gap: 12px; }
+.xq-seal { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--xq-red); color: var(--xq-red); border-radius: 4px; font: 28px serif; }
+.xq-eyebrow { color: var(--xq-muted); font-size: 11px; letter-spacing: 0.12em; margin: 0 0 4px; }
+.xq-game h1 { font: 600 26px/1.15 ui-serif, 'Songti SC', serif; letter-spacing: 0.13em; margin: 0; }
+.xq-mode { border: 1px solid #c5c7b6; border-radius: 99px; font-size: 12px; padding: 7px 12px; white-space: nowrap; color: #575d48; }
+.xq-play-area { max-width: 1120px; margin: 0 auto; display: grid; justify-content: center; gap: 14px; }
+.xq-board-panel { min-width: 0; max-width: 100%; overflow: auto; }
+.xq-board-frame { width: max-content; margin: 0 auto; padding: 10px; border: 1px solid #b8a179; border-radius: 9px; background: #dcc397; box-shadow: 0 8px 20px #533d1710; }
+.xq-board-surface { position: relative; width: calc(var(--xq-cell) * 9); height: calc(var(--xq-cell) * 10); background: var(--xq-board); border-radius: 3px; }
+.xq-board-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: #846744; }
+.xq-river { font-family: ui-serif, 'Songti SC', serif; font-size: 33px; letter-spacing: 12px; }
+.xq-board-grid { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(10, 1fr); }
+.xq-board-row { display: grid; grid-template-columns: repeat(9, 1fr); min-height: 0; }
+.xq-board-row > [role='gridcell'] { min-width: 0; min-height: 0; }
+.xq-square { position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 5px; background: transparent; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.xq-square:disabled { cursor: default; }
+.xq-square:focus-visible { outline: 3px solid #28605e; outline-offset: -3px; z-index: 2; }
+.xq-piece { display: grid; place-items: center; width: 80%; aspect-ratio: 1; background: #fff2d5; border: 2px solid currentColor; border-radius: 50%; box-shadow: 0 3px 0 #bfa173, inset 0 0 0 3px #fff2d5, inset 0 0 0 4px currentColor; font: 600 calc(var(--xq-cell) * 0.48)/1 ui-serif, 'Songti SC', serif; user-select: none; }
+.xq-piece--red { color: var(--xq-red); }
+.xq-piece--black { color: #373b32; border-style: double; border-width: 4px; }
+.is-selected .xq-piece { background: #fff8e6; outline: 3px solid #346960; outline-offset: 2px; }
+.xq-target { position: absolute; width: 17%; aspect-ratio: 1; border: 2px solid #2e6359; border-radius: 50%; background: #417768; box-shadow: 0 0 0 4px #ead6accc; pointer-events: none; }
+.xq-target--capture { width: 92%; background: transparent; border: 3px dashed #2e6359; box-shadow: none; }
+.xq-selection-mark { position: absolute; bottom: 0; right: 0; border-radius: 3px; padding: 2px; color: #fff; background: #346960; font-size: 10px; line-height: 1; }
+.xq-last-mark { position: absolute; inset: 10%; background: #84674424; border: 2px solid #846744; border-radius: 5px; pointer-events: none; }
+.xq-board-caption { display: flex; justify-content: space-between; gap: 16px; margin: 6px 2px 0; font-size: 11px; color: var(--xq-muted); }
+.xq-sidebar { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; row-gap: 8px; align-content: start; }
+.xq-status-block { border-bottom: 1px solid #d9d8c9; padding-bottom: 12px; }
+.xq-move-count { float: right; letter-spacing: 0; }
+.xq-status { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.xq-status h2 { font-size: 18px; line-height: 1.4; margin: 0 0 3px; }
+.xq-status p { color: var(--xq-muted); font-size: 12px; line-height: 1.6; margin: 0; }
+.xq-side-token { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border: 1px solid currentColor; border-radius: 50%; font: 20px serif; }
+.xq-side-token--red { color: var(--xq-red); background: #963b3008; }
+.xq-side-token--black { color: #373b32; border-style: double; border-width: 3px; background: #373b3208; }
+.xq-feedback { color: #963b30; font-size: 13px; margin: 8px 0 0; }
+.xq-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.xq-button, .xq-text-button { min-height: 44px; border-radius: 6px; cursor: pointer; touch-action: manipulation; font: inherit; font-size: 14px; }
+.xq-button { border: 1px solid #b8bdad; background: #faf9f3; color: var(--xq-ink); padding: 10px 12px; }
+.xq-button span { font-size: 11px; margin-left: 7px; color: var(--xq-muted); }
+.xq-button--primary { background: #4c5e47; color: #fff; border-color: #4c5e47; }
+.xq-button:disabled, .xq-text-button:disabled { opacity: 0.4; cursor: default; }
+.xq-game button:focus-visible, .xq-game summary:focus-visible { outline: 3px solid #28605e; outline-offset: 2px; }
+.xq-game .xq-square:focus-visible { outline-offset: -3px; }
+.xq-resign-actions { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; color: #929484; gap: 12px; }
+.xq-text-button { border: 0; padding: 4px 12px; background: transparent; color: #626454; }
+.xq-rules { grid-column: 1 / -1; font-size: 12px; color: var(--xq-muted); line-height: 1.7; }
+.xq-rules summary { cursor: pointer; min-height: 44px; padding: 10px 0; touch-action: manipulation; }
+.xq-rules p { margin: 0 0 8px; max-width: 60ch; }
+.xq-dialog { max-width: min(420px, calc(100vw - 40px)); border: 1px solid #c3c6b5; border-radius: 12px; padding: 28px; color: var(--xq-ink); background: #faf9f3; box-shadow: 0 20px 80px #202a2440; }
+.xq-dialog::backdrop { background: #242c2366; }
+.xq-dialog h2 { font: 600 26px/1.4 ui-serif, 'Songti SC', serif; margin: 4px 0 12px; }
+.xq-dialog > p:not(.xq-eyebrow) { font-size: 14px; color: var(--xq-muted); line-height: 1.8; }
+.xq-dialog-actions { display: flex; gap: 10px; margin-top: 24px; }
+.xq-dialog-actions .xq-button { flex: 1; }
+.xq-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (orientation: landscape) and (min-width: 900px) {
+  .xq-game { --xq-cell: max(44px, min(64px, calc((100svh - 142px) / 10), calc((100vw - 396px) / 9))); }
+  .xq-play-area { grid-template-columns: max-content minmax(240px, 280px); gap: 28px; align-items: start; }
+  .xq-sidebar { grid-template-columns: 1fr; padding-top: 10px; gap: 18px; }
+  .xq-status-block { padding-bottom: 20px; }
+  .xq-status { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .xq-game *, .xq-game *::before, .xq-game *::after { scroll-behavior: auto; } }
+@media (forced-colors: active) {
+  .xq-piece, .xq-target, .xq-last-mark, .xq-selection-mark { forced-color-adjust: none; }
+  .xq-square:focus-visible { outline-color: Highlight; }
+}
+
+@media (max-width: 699px) { .xq-sidebar { grid-template-columns: 1fr; } }

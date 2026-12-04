@@ -1,0 +1,14 @@
+/* The workbench view owns its layout; the app shell just mounts it. */
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background: #f8f1ea;
+}
+
+#root {
+  min-height: 100svh;
+}
