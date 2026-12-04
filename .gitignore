@@ -9,3 +9,6 @@ coverage/
 !.env.example
 .dev.vars*
 .DS_Store
+
+# local screenshot output
+shots/
