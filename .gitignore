@@ -12,3 +12,6 @@ coverage/
 
 # local screenshot output
 shots/
+
+# backend local data (SQLite + JSON backups)
+data/

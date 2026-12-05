@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { WorkbenchView } from '../../src/workbench'
 import { createBackup, type WorkbenchSnapshot } from '../../src/workbench/domain'
 
@@ -51,5 +51,45 @@ describe('WorkbenchView', () => {
     expect(await screen.findByText('导入的笔记')).toBeInTheDocument()
     expect(screen.getByText('导入目标')).toBeInTheDocument()
     expect(screen.queryByText('年度目标拆解')).not.toBeInTheDocument()
+  })
+})
+
+describe('server sync mode', () => {
+  const serverSnapshot: WorkbenchSnapshot = {
+    version: 1,
+    goals: [{ id: 'g', year: 2026, title: '服务端目标', metric: 'runKm', target: 10 }],
+    fitnessLogs: [],
+    habits: [{ id: 'h', title: '服务端习惯', checkedDates: [] }],
+    notes: [],
+    sources: [],
+  }
+
+  it('connects to the server and adopts its snapshot', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('/api/health')) return new Response('{"ok":true}', { status: 200 })
+      if (url.endsWith('/api/snapshot')) return new Response(JSON.stringify(serverSnapshot), { status: 200 })
+      throw new Error(`unexpected ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      render(<WorkbenchView />)
+      expect(await screen.findByText('服务端目标')).toBeInTheDocument()
+      expect(await screen.findByText(/已同步服务端/)).toBeInTheDocument()
+      expect(screen.queryByText('本地模式')).not.toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('falls back to local mode when the server is unreachable', async () => {
+    const fetchMock = vi.fn(async () => { throw new Error('offline') })
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      render(<WorkbenchView />)
+      expect(await screen.findByText(/本地模式/)).toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

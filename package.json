@@ -17,7 +17,9 @@
     "test": "vitest run",
     "build": "vite build",
     "preview": "vite preview",
-    "serve": "vite preview --host"
+    "serve": "vite preview --host",
+    "start": "node server/server.mjs",
+    "test:server": "node --test tests/server/server.test.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

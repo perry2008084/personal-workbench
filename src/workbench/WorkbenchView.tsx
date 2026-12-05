@@ -1,4 +1,5 @@
-import { useMemo, useReducer, useRef } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { checkServer, loadServerSnapshot, saveServerSnapshot } from './api'
 import {
   createBackup,
   deriveStats,
@@ -65,7 +66,27 @@ function init(): WorkbenchSnapshot {
 
 export function WorkbenchView() {
   const [snap, dispatch] = useReducer(reducer, undefined, init)
+  const [serverMode, setServerMode] = useState(false)
   const today = isoDate(new Date())
+
+  // Phase 2: connect to the backend. On first contact the server snapshot
+  // (if any) replaces the local cache; otherwise the local snapshot seeds it.
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      if (!(await checkServer())) return
+      const serverSnap = await loadServerSnapshot()
+      if (cancelled) return
+      setServerMode(true)
+      if (serverSnap) {
+        saveSnapshot(serverSnap)
+        dispatch({ type: 'replace', snapshot: serverSnap })
+      } else {
+        void saveServerSnapshot(loadSnapshot())
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   const stats = useMemo(() => deriveStats(snap), [snap])
   const progresses = useMemo(
@@ -82,7 +103,9 @@ export function WorkbenchView() {
   )
 
   function onDispatch(action: Action) {
-    saveSnapshot(reducer(snap, action))
+    const next = reducer(snap, action)
+    saveSnapshot(next)
+    if (serverMode) void saveServerSnapshot(next)
     dispatch(action)
   }
 
@@ -127,7 +150,12 @@ export function WorkbenchView() {
         <header className="wb-header">
           <div>
             <h1>个人工作台</h1>
-            <div className="wb-sub">年度目标 · 读书 · 任务习惯 · 健身 · 笔记 · 成就</div>
+            <div className="wb-sub">
+              年度目标 · 读书 · 任务习惯 · 健身 · 笔记 · 成就
+              <span className={`wb-sync${serverMode ? ' is-on' : ''}`}>
+                {serverMode ? '☁ 已同步服务端' : '本地模式（未连接后端）'}
+              </span>
+            </div>
           </div>
           <nav style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
             <button className="wb-reset" onClick={exportBackup} type="button">

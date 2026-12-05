@@ -89,3 +89,7 @@
 .wb-source b { font-size: 14px; display: block; }
 .wb-source small { color: var(--wb-muted); font-size: 12px; }
 .wb-reset { border: 1px solid var(--wb-line); background: transparent; color: var(--wb-muted); border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+
+/* Server sync indicator (phase 2 backend) */
+.wb-sync { margin-left: 10px; padding: 1px 9px; border-radius: 99px; border: 1px solid var(--wb-line); color: var(--wb-muted); font-size: 11px; white-space: nowrap; }
+.wb-sync.is-on { color: var(--wb-accent-deep); border-color: var(--wb-sage-light); background: var(--wb-sage-tint); }
