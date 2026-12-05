@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   ACHIEVEMENT_RULES,
+  createBackup,
   deriveStats,
   evaluateAchievements,
   goalProgress,
   habitStreak,
   isoDate,
+  parseBackup,
   summarizeFitness,
   type WorkbenchSnapshot,
 } from '../../src/workbench/domain'
@@ -130,5 +132,46 @@ describe('evaluateAchievements', () => {
 describe('isoDate', () => {
   it('formats with zero padding', () => {
     expect(isoDate(new Date(2026, 0, 5))).toBe('2026-01-05')
+  })
+})
+
+describe('backup serialization', () => {
+  const snap: WorkbenchSnapshot = {
+    version: 1,
+    goals: [{ id: 'g', year: 2026, title: '跑 100 km', metric: 'runKm', target: 100 }],
+    fitnessLogs: [{ id: 'f', date: '2026-06-01', kind: '跑步', minutes: 30, km: 5 }],
+    habits: [{ id: 'h', title: '读书', checkedDates: ['2026-06-01', '2026-06-02'] }],
+    notes: [{ id: 'n', title: 't', updatedAt: '2026-06-01', words: 10, origin: 'manual' }],
+    sources: [{ id: 'fitness', label: '健身记录', connected: true, lastSyncedAt: null, detail: 'x' }],
+  }
+
+  it('round-trips a snapshot through createBackup/parseBackup', () => {
+    const restored = parseBackup(createBackup(snap))
+    expect(restored).toEqual(snap)
+  })
+
+  it('rejects JSON that is not a backup file', () => {
+    expect(parseBackup(JSON.stringify(snap))).toBeNull()
+    expect(parseBackup('not json')).toBeNull()
+  })
+
+  it('rejects a backup with a malformed snapshot', () => {
+    const bad = JSON.stringify({ format: 'perry-workbench-backup', exportedAt: 'x', snapshot: { ...snap, goals: [{ id: 1 }] } })
+    expect(parseBackup(bad)).toBeNull()
+  })
+
+  it('rejects invalid dates and kinds in fitness logs', () => {
+    const bad = JSON.stringify({
+      format: 'perry-workbench-backup',
+      snapshot: { ...snap, fitnessLogs: [{ id: 'f', date: '2026/06/01', kind: '跑步', minutes: 30 }] },
+    })
+    expect(parseBackup(bad)).toBeNull()
+  })
+
+  it('deduplicates habit dates on import', () => {
+    const dup = JSON.parse(createBackup(snap)) as { snapshot: { habits: { checkedDates: string[] }[] } }
+    dup.snapshot.habits[0]!.checkedDates = ['2026-06-02', '2026-06-01', '2026-06-01']
+    const restored = parseBackup(JSON.stringify(dup))
+    expect(restored?.habits[0]?.checkedDates).toEqual(['2026-06-01', '2026-06-02'])
   })
 })

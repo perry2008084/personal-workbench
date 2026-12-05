@@ -238,3 +238,98 @@ export function healthLabel(health: GoalHealth): string {
     case 'atRisk': return '需追赶'
   }
 }
+
+/* ---------- Backup: snapshot serialization / validation ---------- */
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const GOAL_METRICS: readonly GoalMetric[] = ['booksFinished', 'readingMinutes', 'runKm', 'workoutMinutes', 'notesWritten', 'habitCheckins']
+const FITNESS_KINDS: readonly FitnessKind[] = ['跑步', '力量', '骑行', '其他']
+const NOTE_ORIGINS = ['manual', 'weread-highlight', 'ticktick-task'] as const
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+}
+
+function isIsoDate(v: unknown): v is string {
+  return typeof v === 'string' && ISO_DATE_RE.test(v)
+}
+
+/** Validate an unknown parsed JSON value as a WorkbenchSnapshot; reject anything malformed. */
+export function parseSnapshot(input: unknown): WorkbenchSnapshot | null {
+  if (!isObject(input) || input.version !== 1) return null
+  const snap: WorkbenchSnapshot = {
+    version: 1,
+    goals: [],
+    fitnessLogs: [],
+    habits: [],
+    notes: [],
+    sources: [],
+  }
+  if (!Array.isArray(input.goals) || !Array.isArray(input.fitnessLogs)
+    || !Array.isArray(input.habits) || !Array.isArray(input.notes)
+    || !Array.isArray(input.sources)) return null
+
+  for (const g of input.goals) {
+    if (!isObject(g) || typeof g.id !== 'string' || typeof g.year !== 'number'
+      || typeof g.title !== 'string' || !GOAL_METRICS.includes(g.metric as GoalMetric)
+      || typeof g.target !== 'number') return null
+    snap.goals.push({ id: g.id, year: g.year, title: g.title, metric: g.metric as GoalMetric, target: g.target })
+  }
+  for (const f of input.fitnessLogs) {
+    if (!isObject(f) || typeof f.id !== 'string' || !isIsoDate(f.date)
+      || !FITNESS_KINDS.includes(f.kind as FitnessKind) || typeof f.minutes !== 'number'
+      || (f.km !== undefined && typeof f.km !== 'number')) return null
+    snap.fitnessLogs.push({
+      id: f.id, date: f.date, kind: f.kind as FitnessKind, minutes: f.minutes,
+      km: f.km as number | undefined,
+      ...(typeof f.note === 'string' ? { note: f.note } : {}),
+    })
+  }
+  for (const h of input.habits) {
+    if (!isObject(h) || typeof h.id !== 'string' || typeof h.title !== 'string'
+      || !Array.isArray(h.checkedDates) || !h.checkedDates.every(isIsoDate)) return null
+    snap.habits.push({ id: h.id, title: h.title, checkedDates: [...new Set(h.checkedDates)].sort() })
+  }
+  for (const n of input.notes) {
+    if (!isObject(n) || typeof n.id !== 'string' || typeof n.title !== 'string'
+      || !isIsoDate(n.updatedAt) || typeof n.words !== 'number'
+      || !NOTE_ORIGINS.includes(n.origin as (typeof NOTE_ORIGINS)[number])) return null
+    snap.notes.push({ id: n.id, title: n.title, updatedAt: n.updatedAt, words: n.words, origin: n.origin as NoteMeta['origin'] })
+  }
+  for (const s of input.sources) {
+    if (!isObject(s) || typeof s.id !== 'string' || typeof s.label !== 'string'
+      || typeof s.connected !== 'boolean' || typeof s.detail !== 'string'
+      || (s.lastSyncedAt !== null && typeof s.lastSyncedAt !== 'string')) return null
+    snap.sources.push({
+      id: s.id as SourceId, label: s.label, connected: s.connected,
+      lastSyncedAt: s.lastSyncedAt as string | null, detail: s.detail,
+    })
+  }
+  return snap
+}
+
+export interface BackupFile {
+  format: 'perry-workbench-backup'
+  exportedAt: string
+  snapshot: WorkbenchSnapshot
+}
+
+export function createBackup(snap: WorkbenchSnapshot, now = new Date()): string {
+  const backup: BackupFile = {
+    format: 'perry-workbench-backup',
+    exportedAt: now.toISOString(),
+    snapshot: snap,
+  }
+  return JSON.stringify(backup, null, 2)
+}
+
+export function parseBackup(json: string): WorkbenchSnapshot | null {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(json)
+  } catch {
+    return null
+  }
+  if (!isObject(parsed) || parsed.format !== 'perry-workbench-backup' || !isObject(parsed.snapshot)) return null
+  return parseSnapshot(parsed.snapshot)
+}

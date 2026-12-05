@@ -16,7 +16,8 @@
     "test:integration": "vitest run --project integration",
     "test": "vitest run",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "serve": "vite preview --host"
   },
   "dependencies": {
     "react": "19.3.1",

@@ -1,11 +1,13 @@
-import { useMemo, useReducer } from 'react'
+import { useMemo, useReducer, useRef } from 'react'
 import {
+  createBackup,
   deriveStats,
   evaluateAchievements,
   goalProgress,
   habitStreak,
   healthLabel,
   isoDate,
+  parseBackup,
   summarizeFitness,
   type FitnessKind,
   type FitnessLog,
@@ -20,6 +22,7 @@ type Action =
   | { type: 'toggle-habit'; habitId: string; date: string }
   | { type: 'add-fitness'; log: FitnessLog }
   | { type: 'add-note'; title: string; words: number }
+  | { type: 'replace'; snapshot: WorkbenchSnapshot }
   | { type: 'reset' }
 
 function reducer(snap: WorkbenchSnapshot, action: Action): WorkbenchSnapshot {
@@ -47,6 +50,8 @@ function reducer(snap: WorkbenchSnapshot, action: Action): WorkbenchSnapshot {
       }
       return { ...snap, notes: [note, ...snap.notes] }
     }
+    case 'replace':
+      return action.snapshot
     case 'reset':
       return resetSnapshot()
   }
@@ -81,6 +86,24 @@ export function WorkbenchView() {
     dispatch(action)
   }
 
+  function exportBackup() {
+    const blob = new Blob([createBackup(snap)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `workbench-backup-${today}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const importInput = useRef<HTMLInputElement | null>(null)
+  function importBackup(file: File) {
+    void file.text().then((text) => {
+      const restored = parseBackup(text)
+      if (restored) onDispatch({ type: 'replace', snapshot: restored })
+    })
+  }
+
   function addFitness(form: FormData) {
     const kind = (String(form.get('kind') || '跑步') as FitnessKind)
     const minutes = Number(form.get('minutes') || 0)
@@ -107,6 +130,28 @@ export function WorkbenchView() {
             <div className="wb-sub">年度目标 · 读书 · 任务习惯 · 健身 · 笔记 · 成就</div>
           </div>
           <nav style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <button className="wb-reset" onClick={exportBackup} type="button">
+              导出备份
+            </button>
+            <button
+              className="wb-reset"
+              onClick={() => importInput.current?.click()}
+              type="button"
+            >
+              导入备份
+            </button>
+            <input
+              ref={importInput}
+              type="file"
+              aria-label="选择备份文件"
+              accept="application/json,.json"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) importBackup(file)
+                e.target.value = ''
+              }}
+            />
             <button
               className="wb-reset"
               onClick={() => onDispatch({ type: 'reset' })}
